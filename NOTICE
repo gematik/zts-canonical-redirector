@@ -33,7 +33,6 @@ This project includes:
   Hibernate Validator Engine under Apache License 2.0
   HTTP functionality for the Reactor Netty library under The Apache Software License, Version 2.0
   IntelliJ IDEA Annotations under The Apache Software License, Version 2.0
-  Jackson datatype: JSR310 under The Apache Software License, Version 2.0
   Jackson-annotations under The Apache Software License, Version 2.0
   Jackson-core under The Apache Software License, Version 2.0
   jackson-databind under The Apache Software License, Version 2.0
@@ -94,7 +93,6 @@ This project includes:
   Netty/Transport/Native/Epoll under Apache License, Version 2.0
   Netty/Transport/Native/Unix/Common under Apache License, Version 2.0
   Non-Blocking Reactive Foundation for the JVM under Apache License, Version 2.0
-  Objenesis under Apache License, Version 2.0
   okhttp under The Apache Software License, Version 2.0
   okio under The Apache Software License, Version 2.0
   org.apiguardian:apiguardian-api under The Apache License, Version 2.0
@@ -112,6 +110,7 @@ This project includes:
   Reactor Test support under Apache License, Version 2.0
   SLF4J API Module under MIT
   SnakeYAML under Apache License, Version 2.0
+  SnakeYAML Engine under Apache License, Version 2.0
   Spring AOP under Apache License, Version 2.0
   Spring Beans under Apache License, Version 2.0
   Spring Context under Apache License, Version 2.0
@@ -153,9 +152,9 @@ This project includes:
   springdoc-openapi-starter-webflux-api under The Apache License, Version 2.0
   springdoc-openapi-starter-webflux-ui under The Apache License, Version 2.0
   Swagger UI under Apache-2.0
-  swagger-annotations-jakarta under Apache License 2.0
-  swagger-core-jakarta under Apache License 2.0
-  swagger-models-jakarta under Apache License 2.0
+  swagger-annotations under Apache License 2.0
+  swagger-core under Apache License 2.0
+  swagger-models under Apache License 2.0
   thymeleaf under The Apache Software License, Version 2.0
   thymeleaf-spring6 under The Apache Software License, Version 2.0
   tomcat-embed-el under Apache License, Version 2.0
