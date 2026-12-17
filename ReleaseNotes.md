@@ -2,6 +2,13 @@
 
 # Release Notes 
 
+## Version 2.0.19 (2026-12)
+
+### changed
+
+- Updated dependencies
+- Updated base image
+
 ## Version 2.0.18 (2026-11)
 
 ### fixed
