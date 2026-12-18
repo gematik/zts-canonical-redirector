@@ -22,13 +22,17 @@
 package de.gematik.zts.redirector.services;
 
 import de.gematik.zts.redirector.model.ApplicationConfig;
+import de.gematik.zts.redirector.model.FeatureFlagConfig;
 
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
+import okhttp3.mockwebserver.RecordedRequest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 import org.mockito.Mock;
 
@@ -53,6 +57,8 @@ class DownloadSchedulerServiceTest {
 
     @Mock
     private ApplicationConfig applicationConfig;
+    @Mock
+    private FeatureFlagConfig featureFlagConfig;
     private MockWebServer mockWebServer;
 
     @BeforeEach
@@ -63,7 +69,7 @@ class DownloadSchedulerServiceTest {
         applicationConfig = mock(ApplicationConfig.class);
 //        // Initialisieren des Dienstes mit dem gemockten ApplicationConfig
 
-        downloadSchedulerService = new DownloadSchedulerService(applicationConfig);
+        downloadSchedulerService = new DownloadSchedulerService(applicationConfig, featureFlagConfig);
     }
 
     @AfterEach
@@ -77,7 +83,8 @@ class DownloadSchedulerServiceTest {
 
 
     @Test
-    void downloadResourcesList_ExecutesSuccessfully() throws IOException {
+    void downloadResourcesList_UsesLegacyListWhenDynamicFlagIsDisabled() throws Exception {
+        when(featureFlagConfig.isDynamicResourceList()).thenReturn(false);
         when(applicationConfig.getResourcesList()).thenReturn(mockWebServer.url("/resources_list.json").toString());
         when(applicationConfig.getAccessToken()).thenReturn(null);
         when(applicationConfig.getPathToResourcesFile()).thenReturn(OUTPUT_RESOURCES_LIST_JSON);
@@ -92,7 +99,124 @@ class DownloadSchedulerServiceTest {
 
         // Überprüfen, ob die Datei erfolgreich heruntergeladen wurde und in die Datei geschrieben wurde
         assertTrue(Files.exists(Paths.get(OUTPUT_RESOURCES_LIST_JSON)));
+        assertEquals("/resources_list.json", mockWebServer.takeRequest().getPath());
 
+    }
+
+    @Test
+    void initializeDownload_DynamicModeSelectsNewestReleaseCandidate() throws Exception {
+        when(featureFlagConfig.isDynamicResourceList()).thenReturn(true);
+        when(featureFlagConfig.isShowPrereleases()).thenReturn(true);
+        when(applicationConfig.getContentBaseURL()).thenReturn(mockWebServer.url("/").toString());
+        when(applicationConfig.getPathToResourcesFile()).thenReturn(OUTPUT_RESOURCES_LIST_JSON);
+        mockWebServer.enqueue(new MockResponse().setResponseCode(200).setBody("""
+                [
+                  {
+                    "name": "example.package",
+                    "packageVersions": [
+                      "1.0.0",
+                      "1.0.0-rc.20261201000000",
+                      "1.0.0-rc.20261210044516",
+                      "2.0.0"
+                    ]
+                  }
+                ]
+                """));
+        mockWebServer.enqueue(new MockResponse().setResponseCode(200).setBody("""
+                {
+                  "versions": {
+                    "1.0.0": {
+                      "resources": [
+                        {"resourceType":"ValueSet","id":"ValueSet/stable","url":"https://example.test/stable","version":"1.0"}
+                      ]
+                    },
+                    "1.0.0-rc.20261201000000": {
+                      "resources": [
+                        {"resourceType":"CodeSystem","id":"CodeSystem/old-rc","url":"https://example.test/old-rc","version":"1.0"}
+                      ]
+                    },
+                    "1.0.0-rc.20261210044516": {
+                      "resources": [
+                        {"resourceType":"ConceptMap","id":"ConceptMap/latest-rc","url":"https://example.test/latest-rc","version":"1.0"}
+                      ]
+                    },
+                    "2.0.0": {
+                      "resources": [
+                        {"resourceType":"CodeSystem","id":"CodeSystem/stable-2","url":"https://example.test/stable-2","version":"2.0"},
+                        {"resourceType":"ValueSet","id":null,"url":"http://fhir.de/ValueSet/bfarm/ops","version":"2026.0.1"}
+                      ]
+                    }
+                  }
+                }
+                """));
+
+        downloadSchedulerService.initializeDownload();
+
+        assertTrue(downloadSchedulerService.isOnceDownloadSuccessful());
+        JSONArray resources = new JSONObject(Files.readString(Paths.get(OUTPUT_RESOURCES_LIST_JSON)))
+                .getJSONArray("resources");
+        assertEquals(4, resources.length());
+        assertEquals(
+                java.util.Set.of("stable", "latest-rc", "stable-2", "ops-2026.0.1"),
+                java.util.stream.IntStream.range(0, resources.length())
+                        .mapToObj(index -> resources.getJSONObject(index).getString("id"))
+                        .collect(java.util.stream.Collectors.toSet()));
+
+        RecordedRequest catalogRequest = mockWebServer.takeRequest();
+        RecordedRequest extendedContentRequest = mockWebServer.takeRequest();
+        assertEquals("/packages/catalog?prerelease=true", catalogRequest.getPath());
+        assertNull(catalogRequest.getHeader("PRIVATE-TOKEN"));
+        assertEquals(
+                "/packages/example.package/extendedContent?prerelease=true",
+                extendedContentRequest.getPath());
+        assertNull(extendedContentRequest.getHeader("PRIVATE-TOKEN"));
+        verify(applicationConfig, never()).getAccessToken();
+        verify(applicationConfig, never()).getResourcesList();
+    }
+
+    @Test
+    void initializeDownload_DynamicModeExcludesPrereleasesWhenDisabled() throws Exception {
+        when(featureFlagConfig.isDynamicResourceList()).thenReturn(true);
+        when(featureFlagConfig.isShowPrereleases()).thenReturn(false);
+        when(applicationConfig.getContentBaseURL()).thenReturn(mockWebServer.url("/").toString());
+        when(applicationConfig.getPathToResourcesFile()).thenReturn(OUTPUT_RESOURCES_LIST_JSON);
+        mockWebServer.enqueue(new MockResponse().setResponseCode(200).setBody("""
+                [
+                  {
+                    "name": "example.package",
+                    "packageVersions": ["1.0.0", "1.0.0-rc.20261210044516"]
+                  }
+                ]
+                """));
+        mockWebServer.enqueue(new MockResponse().setResponseCode(200).setBody("""
+                {
+                  "versions": {
+                    "1.0.0": {
+                      "resources": [
+                        {"resourceType":"ValueSet","id":"ValueSet/stable","url":"https://example.test/stable","version":"1.0"}
+                      ]
+                    },
+                    "1.0.0-rc.20261210044516": {
+                      "resources": [
+                        {"resourceType":"CodeSystem","id":"CodeSystem/prerelease","url":"https://example.test/prerelease","version":"1.0"}
+                      ]
+                    }
+                  }
+                }
+                """));
+
+        downloadSchedulerService.initializeDownload();
+
+        assertTrue(downloadSchedulerService.isOnceDownloadSuccessful());
+        JSONArray resources = new JSONObject(Files.readString(Paths.get(OUTPUT_RESOURCES_LIST_JSON)))
+                .getJSONArray("resources");
+        assertEquals(1, resources.length());
+        assertEquals("stable", resources.getJSONObject(0).getString("id"));
+
+        assertEquals("/packages/catalog?prerelease=false", mockWebServer.takeRequest().getPath());
+        assertEquals(
+                "/packages/example.package/extendedContent?prerelease=false",
+                mockWebServer.takeRequest().getPath());
     }
 
     @Test

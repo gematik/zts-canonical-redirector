@@ -117,95 +117,62 @@ https://terminologien.bfarm.de/CodeSystem-icd10gm-2025.html
  - **Endpoint**: `GET /docs/v3/api-docs`  
  - **Description**: Returns the OpenAPI document for the service in JSON and YAML formats.
 
+### Configuration
+
+The table lists the application properties and environment variables used to configure the service. Values shown as Spring properties can also be overridden through Spring Boot configuration.
+
+| Setting | Default | Description |
+|---|---|---|
+| `server.port` (`SERVER_PORT`) | `8080` | HTTP server port. |
+| `management.server.port` (`MANAGEMENT_PORT`) | `8080` | Actuator port; uses the application port by default. |
+| `spring.application.name` | `canonical-redirector` | Spring application name. |
+| `spring.web.error.whitelabel.enabled` | `false` | Disable Spring's whitelabel error page. |
+| `application.title` | `ZTS Canonical Redirector` | Application title. |
+| `application.accessToken` (`ACCESS_TOKEN`) | Empty | Optional `PRIVATE-TOKEN` header for legacy `RESOURCES_LIST` downloads; dynamic package requests do not use a token. |
+| `application.resourcesList` (`RESOURCES_LIST`) | `https://terminologien.bfarm.de/terminologies/resourceslist.json` | Legacy resource-list source; used when dynamic resource lists are disabled. |
+| `application.pathToResourcesFile` (`PATH_TO_RESOURCES_FILE`) | `target/files/resources_list.json` | File for the downloaded or dynamically generated resource list. |
+| `application.timeInterval` (`TIME_INTERVAL`) | `600000` ms | Scheduled resource-list refresh interval. |
+| `application.contentBaseURL` (`CONTENT_BASE_URL`) | `https://dev.terminologien.bfarm.de` | Base URL for resolved resource pages and dynamic package requests. |
+| `feature.flag.dynamic-resource-list` (`FEATURE_FLAG_DYNAMIC_RESOURCE_LIST`) | `false` | Fetch package data dynamically instead of using `RESOURCES_LIST`. |
+| `feature.flag.show-prereleases` (`FEATURE_FLAG_SHOW_PRERELEASES`) | `false` | Include prereleases in dynamic mode; selects the newest timestamped RC for each release line. |
+| `application.api-docs.serverUrls` | `application.contentBaseURL` | Server URL advertised in the generated API docs. |
+| `application.api-docs.title` | `ZTS Canonical Redirector API` | API documentation title. |
+| `application.api-docs.version` | Maven project version | API version shown in the generated docs. |
+| `logging.level.root` (`LOGGING_ROOT_LEVEL`) | `INFO` | Root logging level. |
+| `logging.level.org.springframework.boot` (`LOGGING_SPRINGBOOT_LEVEL`) | `WARN` | Spring Boot logging level. |
+| `logging.level.org.springframework.web.reactive` (`LOGGING_WEB_REACTIVE_LEVEL`) | `WARN` | Reactive web logging level. |
+| `logging.level.org.springframework.webflux` (`LOGGING_WEBFLUX_LEVEL`) | `WARN` | WebFlux logging level. |
+| `logging.level.de.gematik.zts.redirector` (`LOGGING_REDIRECTOR_LEVEL`) | `INFO` | Redirector logging level. |
+| `springdoc.api-docs.enabled` | `true` | Enable API document generation. |
+| `springdoc.api-docs.path` | `/docs/v3/api-docs` | API document path. |
+| `springdoc.api-docs.version` | `openapi_3_0` | OpenAPI specification version. |
+| `springdoc.paths-to-exclude` | `/api/health` | Paths excluded from API documentation; accepts a comma-separated list. |
+| `springdoc.auto-tag-classes` | `true` | Generate tags from controller classes. |
+| `springdoc.swagger-ui.enabled` | `false` | Enable or disable Swagger UI. |
+| `cache.cpublic` (`CACHE_IS_PUBLIC`) | `true` | Add the public cache directive. |
+| `cache.noCache` (`CACHE_NO_CACHE`) | `false` | Add the `no-cache` directive. |
+| `cache.noStore` (`CACHE_NO_STORE`) | `false` | Add the `no-store` directive. |
+| `cache.maxAge` (`CACHE_MAX_AGE`) | `600` seconds | Cache `max-age`. |
+| `management.endpoints.web.exposure.include` | `health,info,metrics,prometheus,sbom` | Actuator endpoints exposed over HTTP. |
+| `management.endpoints.access.max-permitted` | `read-only` | Maximum access permitted for Actuator endpoints. |
+| `management.endpoints.access.default` | `read-only` | Default Actuator endpoint access. |
+| `management.endpoints.info.access` | `read-only` | Access level for the info endpoint. |
+| `management.endpoints.info.env.enabled` | `false` | Do not expose environment details through the info endpoint. |
+| `management.endpoints.prometheus.access` | `read-only` | Access level for the Prometheus endpoint. |
+| `management.endpoints.health.access` | `read-only` | Access level for the health endpoint. |
+| `management.endpoints.health.probes.access` | `read-only` | Access level for health probes. |
+| `management.endpoints.health.livenessstate.enabled` | `true` | Enable the liveness state indicator. |
+| `management.endpoints.health.readinessstate.enabled` | `true` | Enable the readiness state indicator. |
+| `management.endpoints.metrics.access` | `read-only` | Access level for the metrics endpoint. |
+| `management.endpoints.metrics.export.prometheus.enabled` | `true` | Enable Prometheus metrics export. |
+| `management.endpoints.sbom.access` | `read-only` | Access level for the SBOM endpoint. |
+| `REDIRECTOR_LOG_FILE` | `files/logs/application.json` | Declared Logback property; no file appender currently uses it. |
+
+The application currently configures console appenders only. Setting `SPRING_PROFILES_ACTIVE=file-logging` does not enable file logging.
+
 ### Build Project
 
-To quickly check your build environment do in project root:
-
-In application.yml following variables for addition context path:
-
-set server url
-
-- CONTENT_BASE_URL: "https://{{ $.Values.domainName }}"
-
-set url to get resources list
-
-- RESOURCES_LIST: "https://{{ $.Values.domainName }}/terminologies/resourceslist.json"
-
-set time interval in milliseconds for fetching resources list
-
-- TIME_INTERVAL: "600000"
-
-set file path to store fetched resources list
-- PATH_TO_RESOURCES_FILE: "/app/files/resources_list.json"
-
-set server port
-
-- SERVER_PORT: "8080"
-
-save logs to file
-- SPRING_PROFILES_ACTIVE: "file-logging"
-
-set logging root level
-
-- LOGGING_ROOT_LEVEL: "INFO"
-
-set logging levels for springboot
-
-- LOGGING_SPRINGBOOT_LEVEL: "WARN"
-
-set logging levels for web reactive
-
-- LOGGING_WEB_REACTIVE_LEVEL: "INFO"
-
-set logging levels for webflux
-
-- LOGGING_WEBFLUX_LEVEL: "INFO"
-
-set logging levels for redirector service
-
-- LOGGING_REDIRECTOR_LEVEL: "DEBUG"
-
-cache control setting for http request header 'no-cache, no-store'
-
-- CACHE_IS_PUBLIC: "false"
-- CACHE_NO_CACHE: "true"
-- CACHE_NO_STORE: "true"
-- CACHE_MAX_AGE: "0"
-
-enable springdoc-openapi
-- SPRINGDOC_API-DOCS_ENABLED: "true"
-
-disable swagger-ui
-
-- SPRINGDOC_SWAGGER-UI_ENABLED: "false"
-
- path to the api-docs
-
- - SPRINGDOC_API-DOCS_PATH: "/docs/v3/api-docs"
-
-excluded path(s) - comma separated
-
-- SPRINGDOC_PATHS-TO-EXCLUDE: "/api/health"
-
-open api version
-
-- SPRINGDOC_API-DOCS_VERSION: "openapi_3_0"
-
-disable auto-tagging
-
-- SPRINGDOC_AUTO-TAG-CLASSES: "true"
-
-server-url(s) for generated api-docs - comma separated
-
-- APPLICATION_API-DOCS_SERVERURLS: "https://{{ $.Values.domainName }}"
-
-title and version for generated api-docs
-
-- APPLICATION_API-DOCS_TITLE: "ZTS Canonical Redirector API"
-- APPLICATION_API-DOCS_VERSION: "1.0.0"
-
-Building: <br>
-`mvn clean package`
+Run `mvn clean package` from the project root.
 
 #### Start SonarQube Locally
 `mvn clean verify sonar:sonar -Dsonar.projectKey=$Your_ProjectKey -Dsonar.projectName=$Your_ProjectName -Dsonar.host.url=http://localhost:9000 -Dsonar.token=$Your_Token -Pcoverage`

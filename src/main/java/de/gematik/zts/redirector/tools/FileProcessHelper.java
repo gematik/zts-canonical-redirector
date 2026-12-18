@@ -23,7 +23,6 @@ package de.gematik.zts.redirector.tools;
 
 import de.gematik.zts.redirector.exceptions.CanonicalRedirectorException;
 
-import io.swagger.v3.core.util.Json;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONArray;
 import org.json.JSONObject;

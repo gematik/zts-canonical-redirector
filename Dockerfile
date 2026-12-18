@@ -1,4 +1,4 @@
-FROM gematik1/osadl-alpine-openjdk25-jre@sha256:7ea25bee8803671c7d3532c3111c7452c0291c751c3488e057d76066e6a7104c
+FROM gematik1/osadl-alpine-openjdk25-jre:2.0.1@sha256:9403713bc55e83a58463baf18046d7d279e4586d4930742cd0c7bc28c6ccc9dc
 
 # Note: The Docker context should be the project root directory when building the image
 # Log the current working directory and its contents before copying the JAR file

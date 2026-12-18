@@ -22,6 +22,11 @@ application:
     title: "ZTS Canonical Redirector API"
     version: "@project.version@"
 
+feature:
+  flag:
+    dynamic-resource-list: "${FEATURE_FLAG_DYNAMIC_RESOURCE_LIST:false}"
+    show-prereleases: "${FEATURE_FLAG_SHOW_PRERELEASES:false}"
+
 logging:
   level:
     root: "${LOGGING_ROOT_LEVEL:INFO}"
