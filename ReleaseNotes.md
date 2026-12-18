@@ -2,6 +2,20 @@
 
 # Release Notes 
 
+## Version 2.1.0 (2026-12)
+
+### added
+
+- Added feature-flagged dynamic resource-list generation from the package catalog and extended-content APIs.
+- Added optional prerelease handling that selects the newest release candidate for each package version line.
+- Added fallback page IDs for dynamic resources whose API response omits an ID.
+
+### changed
+
+- Kept the existing `RESOURCES_LIST` download as the default; dynamic package requests use `application.contentBaseURL` and do not require an access token.
+- Migrated Jackson core and databind usage to Jackson 3; Jackson 2 annotations remain as required by Jackson 3.
+- Documented application configuration and defaults in the README.
+
 ## Version 2.0.19 (2026-12)
 
 ### changed
